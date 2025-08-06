@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Home Automation System{% endblock %}
+
+{% block body_class %}dashboard-container{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <h1>🏠 Home Automation Dashboard</h1>
+        <p class="subtitle">Real-time monitoring with intelligent error injection</p>
+
+        <div class="dashboard-stats">
+            <div class="stat-item">
+                <div class="stat-value" id="active-sensors">{{ sensors | selectattr('on') | list | length }}</div>
+                <div class="stat-label">Active Sensors</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="total-errors-count">0</div>
+                <div class="stat-label">Total Errors (24h)</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="injection-rate">{{ (injection_config.probability * 100) | round(1) }}%</div>
+                <div class="stat-label">Injection Rate</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="uptime">--:--:--</div>
+                <div class="stat-label">System Uptime</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <div class="grid grid-3">
+        <!-- Sensor Monitoring -->
+        <div class="card">
+            <h3>📊 Sensor Status</h3>
+            <div class="sensors-grid" id="sensors-container">
+                {% for sensor in sensors %}
+                <div class="sensor-card {{ 'online' if sensor.on else 'offline' }}" data-sensor="{{ sensor.key }}" data-component="{{ sensor.key }}">
+                    <div class="sensor-icon">
+                        {% if sensor.key == 'temperature' %}🌡️
+                        {% elif sensor.key == 'humidity' %}💧
+                        {% elif sensor.key == 'light' %}💡
+                        {% elif sensor.key == 'gas' %}⚗️
+                        {% elif sensor.key == 'motion' %}🏃
+                        {% else %}📊{% endif %}
+                    </div>
+                    <div class="sensor-name">{{ sensor.label }}</div>
+                    <div class="sensor-type">{{ sensor.key }}</div>
+                    <div class="sensor-reading">
+                        {{ sensor.value if sensor.on and sensor.value else 'Offline' }}
+                    </div>
+                    <div class="sensor-timestamp">
+                        {% if sensor.last_updated %}
+                            {{ sensor.last_updated }}
+                        {% else %}
+                            No data
+                        {% endif %}
+                    </div>
+                    <div class="sensor-controls">
+                        <button class="btn btn-small sensor-toggle" data-sensor="{{ sensor.key }}">
+                            {{ 'Turn Off' if sensor.on else 'Turn On' }}
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Error Injection Controls -->
+        <div class="injection-controls">
+            <h3>🐛 Error Injection Controls</h3>
+
+            <div class="injection-status {{ 'active' if injection_config.enabled else 'inactive' }}" id="injection-status-display">
+                <span class="status-indicator"></span>
+                <span class="status-text" id="injection-status-text">
+                    {{ 'ACTIVE' if injection_config.enabled else 'INACTIVE' }}
+                </span>
+            </div>
+
+            <div class="control-group">
+                <label>Error Injection</label>
+                <div class="flex-row">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="injection-toggle" {{ 'checked' if injection_config.enabled else '' }}>
+                        <span class="slider"></span>
+                    </label>
+                    <span>Enable Error Injection</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="injection-strategy">Strategy</label>
+                <select id="injection-strategy">
+                    <option value="random" {{ 'selected' if injection_config.strategy == 'random' else '' }}>Random Injection</option>
+                    <option value="scheduled" {{ 'selected' if injection_config.strategy == 'scheduled' else '' }}>Scheduled Injection</option>
+                    <option value="conditional" {{ 'selected' if injection_config.strategy == 'conditional' else '' }}>Conditional Injection</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="error-probability">Probability (%)</label>
+                <input type="range" id="error-probability" min="0.1" max="15" step="0.1" value="{{ (injection_config.probability * 100) | round(1) }}">
+                <div class="range-display">
+                    <span id="probability-display">{{ (injection_config.probability * 100) | round(1) }}%</span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="error-duration">Duration (seconds)</label>
+                <input type="number" id="error-duration" min="1" max="60" value="{{ injection_config.duration_range[1] if injection_config.duration_range else 30 }}">
+            </div>
+
+            <div class="action-buttons">
+                <button id="main-injection-toggle" class="btn {{ 'btn-error' if injection_config.enabled else 'btn-success' }} btn-full">
+                    {{ 'Stop Injection' if injection_config.enabled else 'Start Injection' }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Error Statistics -->
+        <div class="card error-stats">
+            <h3>📈 Error Statistics (24h)</h3>
+            <div class="stats-grid">
+                <div class="stats-item">
+                    <div class="stats-number error" id="sensor-errors-count">0</div>
+                    <div class="stats-description">Sensor Errors</div>
+                </div>
+                <div class="stats-item">
+                    <div class="stats-number warning" id="comm-errors-count">0</div>
+                    <div class="stats-description">Communication</div>
+                </div>
+                <div class="stats-item">
+                    <div class="stats-number error" id="system-errors-count">0</div>
+                    <div class="stats-description">System Errors</div>
+                </div>
+                <div class="stats-item">
+                    <div class="stats-number" id="ui-errors-count">0</div>
+                    <div class="stats-description">UI/User Errors</div>
+                </div>
+            </div>
+
+            <div class="severity-distribution" id="severity-chart">
+                <h4>Severity Distribution</h4>
+                <div class="severity-bars">
+                    <!-- Will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Events Timeline -->
+    <div class="card">
+        <h3>📋 Live Events Timeline</h3>
+
+        <div class="event-controls">
+            <div class="flex-row" id="event-filters">
+                <!-- Event filter buttons will be added by JavaScript -->
+            </div>
+            <div class="flex-row">
+                <button class="btn btn-small refresh-events">🔄 Refresh</button>
+                <button class="btn btn-small clear-events">🗑️ Clear</button>
+            </div>
+        </div>
+
+        <div class="events-timeline" id="events-timeline">
+            <!-- Events will be populated by JavaScript -->
+            <div class="timeline-item">
+                <div class="timeline-marker"></div>
+                <div class="timeline-content">
+                    <div class="timeline-time">System started</div>
+                    <div class="timeline-event">🚀 Dashboard initialized</div>
+                    <div class="timeline-details">Ready for monitoring and error injection</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Error Injection Panel -->
+    <div class="card config-panel">
+        <h3>🎯 Manual Error Injection</h3>
+
+        <div class="grid grid-2">
+            <div class="control-group">
+                <label for="error-category">Error Category</label>
+                <select id="error-category">
+                    <option value="">Select Category</option>
+                    {% for category in error_categories %}
+                    <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="error-subcategory">Error Subcategory</label>
+                <select id="error-subcategory">
+                    <option value="">Select Subcategory</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="error-type">Error Type</label>
+                <select id="error-type">
+                    <option value="">Select Error Type</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="error-reason">Error Reason</label>
+                <select id="error-reason">
+                    <option value="">Select Reason</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="error-component">Target Component</label>
+                <select id="error-component">
+                    <option value="">Auto-select</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="error-severity">Severity Level</label>
+                <select id="error-severity">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button id="manual-inject-btn" class="btn btn-error">🎯 Inject Error</button>
+            <button class="quick-inject btn btn-warning" data-scenario="sensor-failure" data-auto-inject="false">⚡ Quick: Sensor Failure</button>
+            <button class="quick-inject btn btn-warning" data-scenario="network-timeout" data-auto-inject="false">⚡ Quick: Network Timeout</button>
+            <button class="quick-inject btn btn-warning" data-scenario="memory-exhaustion" data-auto-inject="false">⚡ Quick: Memory Issue</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/error_injection.js') }}"></script>
+{% endblock %}
+
+{% block inline_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize dashboard-specific functionality
+    console.log('Dashboard loaded with {{ sensors | length }} sensors');
+
+    // Update uptime display
+    function updateUptime() {
+        const uptimeElement = document.getElementById('uptime');
+        if (uptimeElement) {
+            // Calculate uptime (simplified - would normally track actual start time)
+            const now = new Date();
+            const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const uptime = now - startOfDay;
+
+            const hours = Math.floor(uptime / (1000 * 60 * 60));
+            const minutes = Math.floor((uptime % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((uptime % (1000 * 60)) / 1000);
+
+            uptimeElement.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+    }
+
+    // Update uptime every second
+    setInterval(updateUptime, 1000);
+    updateUptime();
+
+    // Auto-refresh data every 30 seconds
+    setInterval(() => {
+        if (window.dashboardManager) {
+            window.dashboardManager.requestUpdates();
+        }
+    }, 30000);
+});
+</script>
+{% endblock %}

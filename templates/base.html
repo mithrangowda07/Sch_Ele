@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Home Automation Error Injection System{% endblock %}</title>
+
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏠</text></svg>">
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <!-- Real-time Connection Indicator -->
+    <div class="realtime-indicator" id="realtime-indicator">
+        🔴 Connecting...
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="nav-menu" id="main-navigation">
+        <a href="{{ url_for('dashboard') }}" class="nav-item {{ 'active' if request.endpoint == 'dashboard' else '' }}">
+            📊 Dashboard
+        </a>
+        <a href="{{ url_for('error_dashboard') }}" class="nav-item {{ 'active' if request.endpoint == 'error_dashboard' else '' }}">
+            🐛 Error Injection
+        </a>
+        <a href="{{ url_for('analytics') }}" class="nav-item {{ 'active' if request.endpoint == 'analytics' else '' }}">
+            📈 Analytics
+        </a>
+        <div class="nav-item nav-info">
+            <span class="current-time" id="current-time"></span>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>System Status</h4>
+                    <div class="status-indicators">
+                        <div class="status-item">
+                            <div class="status-light" id="system-status"></div>
+                            <span>System</span>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-light" id="injection-status"></div>
+                            <span>Injection</span>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-light" id="db-status"></div>
+                            <span>Database</span>
+                        </div>
+                        <div class="status-item">
+                            <div class="status-light" id="cloud-status"></div>
+                            <span>Cloud</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h4>Quick Actions</h4>
+                    <div class="quick-actions">
+                        <button class="btn btn-small refresh-data">🔄 Refresh</button>
+                        <button class="btn btn-small export-data" data-format="csv">📥 Export CSV</button>
+                        <button class="btn btn-small export-data" data-format="json">📦 Export JSON</button>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h4>Information</h4>
+                    <p class="footer-text">Home Automation Error Injection System v1.0</p>
+                    <p class="footer-text">Real-time monitoring and ML training data collection</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Socket.IO -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+
+    <!-- Main JavaScript Files -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    {% block extra_js %}{% endblock %}
+
+    <!-- Global Variables for JavaScript -->
+    <script>
+        // Initialize global variables with safe defaults
+        window.errorCategories = JSON.parse('{{ error_categories | default({}, true) | tojson | safe }}');
+        window.errorReasons = JSON.parse('{{ error_reasons | default([], true) | tojson | safe }}');
+        window.injectionConfig = JSON.parse('{{ injection_config | default({}, true) | tojson | safe }}');
+
+        // Default values for robustness
+        if (Object.keys(window.injectionConfig).length === 0) {
+            window.injectionConfig = {
+                enabled: false,
+                strategy: 'random',
+                probability: 0.05,
+                duration: 5000,
+                categories: []
+            };
+        }
+
+        if (Object.keys(window.errorCategories).length === 0) {
+            window.errorCategories = {
+                'sensor': ['hardware_fault', 'communication_error', 'data_quality'],
+                'communication': ['network_issue', 'timeout', 'protocol_error'],
+                'system': ['resource_exhaustion', 'service_failure', 'configuration'],
+                'ui': ['render_failure', 'invalid_input', 'session_expired']
+            };
+        }
+
+        if (window.errorReasons.length === 0) {
+            window.errorReasons = [
+                'environmental_condition',
+                'hardware_degradation',
+                'software_bug',
+                'network_congestion',
+                'user_error',
+                'external_interference'
+            ];
+        }
+    </script>
+
+    {% block inline_js %}{% endblock %}
+</body>
+</html>

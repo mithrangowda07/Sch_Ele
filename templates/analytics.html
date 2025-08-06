@@ -1,0 +1,689 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics Dashboard - Home Automation System{% endblock %}
+
+{% block body_class %}analytics-dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Analytics Header -->
+    <div class="dashboard-header">
+        <h1>📈 Analytics & ML Training Dashboard</h1>
+        <p class="subtitle">Advanced data analysis, machine learning insights, and performance metrics</p>
+
+        <div class="analytics-controls">
+            <div class="control-group">
+                <label for="time-range">Analysis Period</label>
+                <select id="time-range" class="date-range-selector">
+                    <option value="1h">Last Hour</option>
+                    <option value="24h" selected>Last 24 Hours</option>
+                    <option value="7d">Last 7 Days</option>
+                    <option value="30d">Last 30 Days</option>
+                    <option value="custom">Custom Range</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <button class="btn btn-primary refresh-analytics">🔄 Refresh Data</button>
+                <button class="btn btn-secondary export-analytics" data-format="csv">📊 Export CSV</button>
+                <button class="btn btn-secondary export-analytics" data-format="json">📦 Export JSON</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ML Training Dashboard -->
+    <div class="ml-dashboard">
+        <div class="ml-dashboard-header">
+            <h2>🤖 Machine Learning Training Status</h2>
+            <div class="ml-actions">
+                <button class="btn btn-primary check-data-quality">🔍 Check Data Quality</button>
+                <button class="btn btn-success train-model">🚀 Train Model</button>
+                <button class="btn btn-warning validate-model">✅ Validate Model</button>
+            </div>
+        </div>
+
+        <div class="ml-readiness">
+            <div class="readiness-main">
+                <div class="readiness-score" id="ml-readiness-score">75%</div>
+                <div class="readiness-label">Training Data Readiness</div>
+            </div>
+            <div class="readiness-details">
+                <div class="readiness-item">
+                    <span class="readiness-name">Data Quality</span>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 85%" id="data-quality-progress"></div>
+                    </div>
+                    <span class="readiness-value" id="data-quality-score">85%</span>
+                </div>
+                <div class="readiness-item">
+                    <span class="readiness-name">Sample Balance</span>
+                    <div class="progress-bar">
+                        <div class="progress-fill warning" style="width: 65%" id="sample-balance-progress"></div>
+                    </div>
+                    <span class="readiness-value" id="sample-balance-score">65%</span>
+                </div>
+                <div class="readiness-item">
+                    <span class="readiness-name">Feature Coverage</span>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 90%" id="feature-coverage-progress"></div>
+                    </div>
+                    <span class="readiness-value" id="feature-coverage-score">90%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="ml-metrics-grid" id="ml-metrics-dashboard">
+            <div class="metric-card">
+                <div class="metric-icon">📊</div>
+                <div class="metric-title">Total Samples</div>
+                <div class="metric-value" id="total-samples">{{ stats.totals.total_events if stats else '0' }}</div>
+                <div class="metric-description">Training data points collected</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">🔴</div>
+                <div class="metric-title">Error Samples</div>
+                <div class="metric-value error" id="error-samples">{{ stats.totals.total_errors if stats else '0' }}</div>
+                <div class="metric-description">Labeled error events</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">🟢</div>
+                <div class="metric-title">Normal Samples</div>
+                <div class="metric-value success" id="normal-samples">{{ stats.totals.total_normal if stats else '0' }}</div>
+                <div class="metric-description">Normal operation events</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">⚙️</div>
+                <div class="metric-title">Features</div>
+                <div class="metric-value" id="feature-count">34</div>
+                <div class="metric-description">ML feature dimensions</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">🎯</div>
+                <div class="metric-title">Model Accuracy</div>
+                <div class="metric-value" id="model-accuracy">--</div>
+                <div class="metric-description">Last training performance</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">⏱️</div>
+                <div class="metric-title">Recent Activity</div>
+                <div class="metric-value" id="recent-errors">{{ stats.totals.recent_errors if stats else '0' }}</div>
+                <div class="metric-description">Errors in last hour</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Grid -->
+    <div class="grid grid-2">
+        <!-- Error Distribution Chart -->
+        <div class="chart-container" id="error-distribution-chart">
+            <div class="chart-header">
+                <h3>📊 Error Distribution by Category</h3>
+                <select class="chart-type-selector" data-chart="distribution">
+                    <option value="pie">Pie Chart</option>
+                    <option value="bar">Bar Chart</option>
+                    <option value="donut">Donut Chart</option>
+                </select>
+            </div>
+            <div class="chart-content">
+                <div class="distribution-chart" id="distribution-chart-content">
+                    <!-- Chart will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Time Series Chart -->
+        <div class="chart-container" id="time-series-chart">
+            <div class="chart-header">
+                <h3>📈 Error Trends Over Time</h3>
+                <select class="chart-period-selector">
+                    <option value="hourly">Hourly</option>
+                    <option value="daily" selected>Daily</option>
+                    <option value="weekly">Weekly</option>
+                </select>
+            </div>
+            <div class="chart-content">
+                <div class="timeseries-chart" id="timeseries-chart-content">
+                    <!-- Time series chart will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Severity Distribution -->
+        <div class="chart-container" id="severity-chart">
+            <div class="chart-header">
+                <h3>⚠️ Error Severity Analysis</h3>
+            </div>
+            <div class="chart-content">
+                <div class="severity-analysis" id="severity-chart-content">
+                    <!-- Severity analysis will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Component Analysis -->
+        <div class="chart-container" id="component-chart">
+            <div class="chart-header">
+                <h3>🔧 Component Error Analysis</h3>
+            </div>
+            <div class="chart-content">
+                <div class="component-analysis" id="component-chart-content">
+                    <!-- Component analysis will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Quality Panel -->
+    <div class="card" id="data-quality-panel" style="display: none;">
+        <h3>🔍 Data Quality Assessment</h3>
+        <div class="data-quality-results">
+            <!-- Data quality results will be populated by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Advanced Analytics -->
+    <div class="grid grid-3">
+        <div class="card">
+            <h3>🔬 Pattern Analysis</h3>
+            <div class="pattern-analysis">
+                <div class="pattern-item">
+                    <div class="pattern-label">Most Common Error</div>
+                    <div class="pattern-value" id="most-common-error">Loading...</div>
+                </div>
+                <div class="pattern-item">
+                    <div class="pattern-label">Peak Error Time</div>
+                    <div class="pattern-value" id="peak-error-time">Loading...</div>
+                </div>
+                <div class="pattern-item">
+                    <div class="pattern-label">Error Frequency</div>
+                    <div class="pattern-value" id="error-frequency">Loading...</div>
+                </div>
+                <div class="pattern-item">
+                    <div class="pattern-label">Recovery Time Avg</div>
+                    <div class="pattern-value" id="recovery-time">Loading...</div>
+                </div>
+            </div>
+
+            <div class="correlation-matrix" id="correlation-matrix">
+                <h4>Error Correlation Matrix</h4>
+                <div class="matrix-placeholder">
+                    Correlation analysis will appear here
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>📋 Top Error Sources</h3>
+            <div class="top-errors-list" id="top-errors-list">
+                <!-- Top errors will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>🚨 Alert Configuration</h3>
+            <div class="alert-settings">
+                <div class="alert-item">
+                    <label class="alert-toggle">
+                        <input type="checkbox" id="high-error-rate-alert" checked>
+                        <span class="checkmark"></span>
+                        <span>High Error Rate</span>
+                    </label>
+                    <div class="alert-threshold">
+                        <input type="number" placeholder="10" min="1" max="100">
+                        <span>errors/min</span>
+                    </div>
+                </div>
+
+                <div class="alert-item">
+                    <label class="alert-toggle">
+                        <input type="checkbox" id="critical-error-alert" checked>
+                        <span class="checkmark"></span>
+                        <span>Critical Errors</span>
+                    </label>
+                    <div class="alert-threshold">
+                        <span>Immediate notification</span>
+                    </div>
+                </div>
+
+                <div class="alert-item">
+                    <label class="alert-toggle">
+                        <input type="checkbox" id="system-degradation-alert">
+                        <span class="checkmark"></span>
+                        <span>System Degradation</span>
+                    </label>
+                    <div class="alert-threshold">
+                        <input type="number" placeholder="5" min="1" max="60">
+                        <span>minutes</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Metrics -->
+    <div class="card">
+        <h3>⚡ System Performance Metrics</h3>
+
+        <div class="performance-grid">
+            <div class="performance-item">
+                <div class="performance-label">Database Performance</div>
+                <div class="performance-metrics">
+                    <div class="metric">
+                        <span class="metric-name">Query Time (avg)</span>
+                        <span class="metric-value" id="avg-query-time">--ms</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-name">Records Count</span>
+                        <span class="metric-value" id="db-record-count">--</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-name">Database Size</span>
+                        <span class="metric-value" id="db-size">--MB</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="performance-item">
+                <div class="performance-label">Injection Performance</div>
+                <div class="performance-metrics">
+                    <div class="metric">
+                        <span class="metric-name">Success Rate</span>
+                        <span class="metric-value" id="injection-success-rate">--</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-name">Avg Duration</span>
+                        <span class="metric-value" id="avg-injection-duration">--s</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-name">Total Injected</span>
+                        <span class="metric-value" id="total-injections">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="performance-item">
+                <div class="performance-label">System Resources</div>
+                <div class="performance-metrics">
+                    <div class="metric">
+                        <span class="metric-name">CPU Usage</span>
+                        <span class="metric-value" id="cpu-usage">--%</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-name">Memory Usage</span>
+                        <span class="metric-value" id="memory-usage">--%</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-name">Active Connections</span>
+                        <span class="metric-value" id="active-connections">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export and Reporting -->
+    <div class="card">
+        <h3>📊 Reports and Export</h3>
+
+        <div class="export-grid">
+            <div class="export-section">
+                <h4>📈 Analytics Reports</h4>
+                <p>Generate comprehensive analytics reports for different time periods and formats.</p>
+                <div class="export-controls">
+                    <select id="report-type">
+                        <option value="summary">Executive Summary</option>
+                        <option value="detailed">Detailed Analysis</option>
+                        <option value="technical">Technical Report</option>
+                        <option value="ml-ready">ML Training Report</option>
+                    </select>
+                    <select id="report-period">
+                        <option value="24h">Last 24 Hours</option>
+                        <option value="7d">Last 7 Days</option>
+                        <option value="30d">Last 30 Days</option>
+                    </select>
+                    <button class="btn btn-primary generate-report">📋 Generate Report</button>
+                </div>
+            </div>
+
+            <div class="export-section">
+                <h4>💾 Data Export</h4>
+                <p>Export raw data and processed datasets for external analysis and machine learning.</p>
+                <div class="export-controls">
+                    <button class="btn btn-secondary export-analytics" data-format="csv">📊 Export CSV</button>
+                    <button class="btn btn-secondary export-analytics" data-format="json">📦 Export JSON</button>
+                    <button class="btn btn-secondary export-ml-features">🤖 Export ML Features</button>
+                    <button class="btn btn-secondary export-analytics" data-format="excel">📈 Export Excel</button>
+                </div>
+            </div>
+
+            <div class="export-section">
+                <h4>🔧 Configuration Backup</h4>
+                <p>Backup and restore system configurations, alert settings, and custom analytics.</p>
+                <div class="export-controls">
+                    <button class="btn btn-secondary backup-config">💾 Backup Config</button>
+                    <button class="btn btn-secondary restore-config">📥 Restore Config</button>
+                    <button class="btn btn-warning reset-analytics">🔄 Reset Analytics</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Analytics-specific styles */
+.analytics-dashboard {
+    background: linear-gradient(135deg, #1a1a1a 0%, #2c3e50 50%, #8e44ad 100%);
+}
+
+.analytics-controls {
+    display: flex;
+    gap: var(--spacing-lg);
+    align-items: end;
+    margin-top: var(--spacing-lg);
+    flex-wrap: wrap;
+}
+
+.ml-dashboard {
+    background: linear-gradient(135deg, #8e44ad 0%, #9b59b6 100%);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-xl);
+    margin-bottom: var(--spacing-xl);
+    color: white;
+}
+
+.ml-dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-lg);
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+}
+
+.ml-readiness {
+    display: flex;
+    gap: var(--spacing-xl);
+    margin-bottom: var(--spacing-lg);
+    flex-wrap: wrap;
+}
+
+.readiness-main {
+    text-align: center;
+    min-width: 200px;
+}
+
+.readiness-score {
+    font-size: 4rem;
+    font-weight: bold;
+    margin-bottom: var(--spacing-sm);
+}
+
+.readiness-details {
+    flex: 1;
+    min-width: 300px;
+}
+
+.readiness-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-sm);
+}
+
+.readiness-name {
+    min-width: 120px;
+    font-size: 14px;
+}
+
+.readiness-value {
+    min-width: 50px;
+    text-align: right;
+    font-weight: bold;
+}
+
+.ml-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--spacing-md);
+}
+
+.metric-card {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-md);
+    text-align: center;
+    backdrop-filter: blur(10px);
+}
+
+.metric-icon {
+    font-size: 24px;
+    margin-bottom: var(--spacing-sm);
+}
+
+.metric-title {
+    font-size: 12px;
+    opacity: 0.9;
+    margin-bottom: var(--spacing-xs);
+}
+
+.metric-value {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: var(--spacing-xs);
+}
+
+.metric-description {
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+.chart-container {
+    background: var(--primary-color);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-lg);
+    height: 400px;
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-md);
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+.chart-content {
+    height: calc(100% - 60px);
+    position: relative;
+}
+
+.performance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: var(--spacing-lg);
+}
+
+.performance-item {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-md);
+}
+
+.performance-label {
+    font-weight: bold;
+    margin-bottom: var(--spacing-sm);
+    color: var(--secondary-color);
+}
+
+.performance-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.metric {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--spacing-lg);
+}
+
+.export-section {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-md);
+}
+
+.export-controls {
+    display: flex;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+    margin-top: var(--spacing-sm);
+}
+
+.pattern-analysis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+}
+
+.pattern-item {
+    text-align: center;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-sm);
+}
+
+.pattern-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: var(--spacing-xs);
+}
+
+.pattern-value {
+    font-weight: bold;
+    color: var(--secondary-color);
+}
+
+.alert-settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.alert-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-sm);
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: var(--border-radius-md);
+}
+
+.alert-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    cursor: pointer;
+}
+
+.alert-threshold {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.alert-threshold input {
+    width: 60px;
+    padding: 2px 6px;
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    background: var(--primary-light);
+    color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+    .ml-readiness {
+        flex-direction: column;
+    }
+
+    .analytics-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .export-controls {
+        flex-direction: column;
+    }
+
+    .pattern-analysis {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+</style>
+{% endblock %}
+
+{% block inline_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize analytics dashboard
+    console.log('Analytics Dashboard loaded');
+
+    // Auto-update performance metrics
+    function updatePerformanceMetrics() {
+        // Simulate real metrics - in production, these would come from actual system monitoring
+        document.getElementById('avg-query-time').textContent = Math.round(Math.random() * 50 + 10) + 'ms';
+        document.getElementById('cpu-usage').textContent = Math.round(Math.random() * 30 + 20) + '%';
+        document.getElementById('memory-usage').textContent = Math.round(Math.random() * 40 + 30) + '%';
+        document.getElementById('active-connections').textContent = Math.round(Math.random() * 5 + 3);
+    }
+
+    // Update metrics every 10 seconds
+    setInterval(updatePerformanceMetrics, 10000);
+    updatePerformanceMetrics();
+
+    // Chart type selector handlers
+    document.querySelectorAll('.chart-type-selector').forEach(selector => {
+        selector.addEventListener('change', function() {
+            const chartType = this.value;
+            const chartName = this.dataset.chart;
+            console.log(`Switching ${chartName} to ${chartType}`);
+
+            if (window.analyticsManager) {
+                window.analyticsManager.updateChartType(chartName, chartType);
+            }
+        });
+    });
+
+    // Report generation
+    document.querySelector('.generate-report')?.addEventListener('click', function() {
+        const reportType = document.getElementById('report-type').value;
+        const reportPeriod = document.getElementById('report-period').value;
+
+        window.homeAutomationApp?.showToast(`Generating ${reportType} report for ${reportPeriod}...`, 'info');
+
+        // Simulate report generation
+        setTimeout(() => {
+            window.homeAutomationApp?.showToast('Report generated successfully!', 'success');
+        }, 3000);
+    });
+});
+</script>
+{% endblock %}

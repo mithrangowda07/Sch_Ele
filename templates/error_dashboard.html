@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+
+{% block title %}Error Injection Dashboard - Home Automation System{% endblock %}
+
+{% block body_class %}error-dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Error Dashboard Header -->
+    <div class="dashboard-header">
+        <h1>🐛 Advanced Error Injection Dashboard</h1>
+        <p class="subtitle">Comprehensive error injection control and monitoring system</p>
+    </div>
+
+    <!-- Advanced Injection Controls -->
+    <div class="grid grid-2">
+        <div class="injection-controls">
+            <h3>🎛️ Injection Configuration</h3>
+
+            <div class="config-tabs">
+                <button class="config-tab active" data-tab="basic">Basic</button>
+                <button class="config-tab" data-tab="advanced">Advanced</button>
+                <button class="config-tab" data-tab="scheduling">Scheduling</button>
+            </div>
+
+            <!-- Basic Configuration -->
+            <div class="config-content active" data-tab-content="basic">
+                <div class="control-group">
+                    <label>Master Control</label>
+                    <div class="flex-row">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="master-injection-toggle" {{ 'checked' if injection_config.enabled else '' }}>
+                            <span class="slider"></span>
+                        </label>
+                        <span>Enable Error Injection System</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="injection-strategy">Injection Strategy</label>
+                    <select id="injection-strategy-advanced">
+                        <option value="random" {{ 'selected' if injection_config.strategy == 'random' else '' }}>🎲 Random Injection</option>
+                        <option value="scheduled" {{ 'selected' if injection_config.strategy == 'scheduled' else '' }}>⏰ Scheduled Injection</option>
+                        <option value="conditional" {{ 'selected' if injection_config.strategy == 'conditional' else '' }}>🎯 Conditional Injection</option>
+                        <option value="burst">💥 Burst Injection</option>
+                        <option value="cascade">🏔️ Cascade Injection</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="global-probability">Global Error Probability</label>
+                    <input type="range" id="global-probability" min="0.1" max="25" step="0.1" value="{{ (injection_config.probability * 100) | round(1) }}">
+                    <div class="range-display">
+                        <span id="global-probability-display">{{ (injection_config.probability * 100) | round(1) }}%</span>
+                        <div class="probability-indicator" id="probability-indicator"></div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="duration-range">Duration Range (seconds)</label>
+                    <div class="dual-range">
+                        <input type="number" id="duration-min" placeholder="Min" min="1" max="300" value="5">
+                        <span>to</span>
+                        <input type="number" id="duration-max" placeholder="Max" min="1" max="300" value="30">
+                    </div>
+                </div>
+
+                <div id="strategy-info" class="strategy-info">
+                    <!-- Strategy information will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Advanced Configuration -->
+            <div class="config-content" data-tab-content="advanced">
+                <div class="control-group">
+                    <label>Component-Specific Settings</label>
+                    <div class="component-settings">
+                        {% for sensor_key, sensor_label in [('temperature', 'Temperature'), ('humidity', 'Humidity'), ('light', 'Light'), ('gas', 'Gas'), ('motion', 'Motion')] %}
+                        <div class="component-setting">
+                            <div class="component-name">{{ sensor_label }}</div>
+                            <div class="component-controls">
+                                <input type="range" class="component-probability" 
+                                       data-component="{{ sensor_key }}" 
+                                       min="0" max="50" step="0.5" value="5">
+                                <span class="component-value">5%</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Conditional Triggers</label>
+                    <div class="trigger-settings">
+                        <div class="trigger-item">
+                            <input type="checkbox" id="cpu-trigger">
+                            <label for="cpu-trigger">High CPU Usage (>80%)</label>
+                        </div>
+                        <div class="trigger-item">
+                            <input type="checkbox" id="memory-trigger">
+                            <label for="memory-trigger">High Memory Usage (>90%)</label>
+                        </div>
+                        <div class="trigger-item">
+                            <input type="checkbox" id="peak-hours-trigger" checked>
+                            <label for="peak-hours-trigger">Peak Usage Hours</label>
+                        </div>
+                        <div class="trigger-item">
+                            <input type="checkbox" id="error-cascade-trigger">
+                            <label for="error-cascade-trigger">Error Cascade Events</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scheduling Configuration -->
+            <div class="config-content" data-tab-content="scheduling">
+                <div class="control-group">
+                    <label>Time-based Patterns</label>
+                    <div class="time-pattern">
+                        <div class="hour-grid">
+                            {% for hour in range(24) %}
+                            <div class="hour-block" data-hour="{{ hour }}" title="{{ '%02d:00'|format(hour) }}">
+                                {{ '%02d'|format(hour) }}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="pattern-legend">
+                            <span class="legend-item">
+                                <div class="legend-color normal"></div>
+                                <span>Normal</span>
+                            </span>
+                            <span class="legend-item">
+                                <div class="legend-color peak"></div>
+                                <span>Peak Hours</span>
+                            </span>
+                            <span class="legend-item">
+                                <div class="legend-color active"></div>
+                                <span>High Activity</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Scheduled Events</label>
+                    <div class="scheduled-events" id="scheduled-events">
+                        <!-- Scheduled events will be populated by JavaScript -->
+                    </div>
+                    <button class="btn btn-secondary" id="add-scheduled-event">+ Add Scheduled Event</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Monitoring -->
+        <div class="card">
+            <h3>📊 Real-time Monitoring</h3>
+
+            <div class="monitoring-grid">
+                <div class="monitor-item">
+                    <div class="monitor-label">Injection Rate</div>
+                    <div class="monitor-value" id="current-injection-rate">0.0/min</div>
+                    <div class="monitor-trend" id="injection-trend">
+                        <div class="trend-indicator stable"></div>
+                    </div>
+                </div>
+
+                <div class="monitor-item">
+                    <div class="monitor-label">Success Rate</div>
+                    <div class="monitor-value" id="injection-success-rate">100%</div>
+                    <div class="monitor-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill success" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="monitor-item">
+                    <div class="monitor-label">Active Errors</div>
+                    <div class="monitor-value" id="active-errors-count">0</div>
+                    <div class="monitor-details">Currently unresolved</div>
+                </div>
+
+                <div class="monitor-item">
+                    <div class="monitor-label">System Impact</div>
+                    <div class="monitor-value" id="system-impact-score">Low</div>
+                    <div class="impact-indicator" id="impact-indicator"></div>
+                </div>
+            </div>
+
+            <div class="monitoring-chart" id="injection-rate-chart">
+                <h4>Injection Rate Over Time</h4>
+                <div class="chart-placeholder">Rate chart will appear here</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Category Management -->
+    <div class="card">
+        <h3>🏷️ Error Category Management</h3>
+
+        <div class="category-tabs">
+            {% for category in error_categories %}
+            <button class="category-tab {{ 'active' if loop.first else '' }}" data-category="{{ category }}">
+                {{ category }}
+            </button>
+            {% endfor %}
+        </div>
+
+        {% for category, subcategories in error_categories.items() %}
+        <div class="category-content {{ 'active' if loop.first else '' }}" data-category-content="{{ category }}">
+            <div class="category-header">
+                <h4>{{ category }}</h4>
+                <div class="category-controls">
+                    <label class="toggle-switch">
+                        <input type="checkbox" class="category-toggle" data-category="{{ category }}" checked>
+                        <span class="slider"></span>
+                    </label>
+                    <span>Enable Category</span>
+                </div>
+            </div>
+
+            <div class="subcategory-grid">
+                {% for subcategory, error_types in subcategories.items() %}
+                <div class="subcategory-card">
+                    <div class="subcategory-header">
+                        <h5>{{ subcategory }}</h5>
+                        <div class="subcategory-stats">
+                            <span class="error-count" id="{{ category }}-{{ subcategory }}-count">0</span>
+                            <span class="error-label">errors</span>
+                        </div>
+                    </div>
+
+                    <div class="error-types">
+                        {% for error_type in error_types %}
+                        <div class="error-type-item">
+                            <label class="error-type-checkbox">
+                                <input type="checkbox" 
+                                       class="error-type-toggle" 
+                                       data-category="{{ category }}" 
+                                       data-subcategory="{{ subcategory }}" 
+                                       data-type="{{ error_type }}" 
+                                       checked>
+                                <span class="checkmark"></span>
+                                <span class="error-type-name">{{ error_type }}</span>
+                            </label>
+                            <button class="btn btn-small test-error" 
+                                    data-category="{{ category }}" 
+                                    data-subcategory="{{ subcategory }}" 
+                                    data-type="{{ error_type }}">
+                                Test
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Injection History and Statistics -->
+    <div class="grid grid-2">
+        <div class="card">
+            <h3>📜 Injection History</h3>
+            <div class="history-controls">
+                <select id="history-filter">
+                    <option value="all">All Injections</option>
+                    <option value="manual">Manual Only</option>
+                    <option value="automatic">Automatic Only</option>
+                    <option value="failed">Failed Attempts</option>
+                </select>
+                <button class="btn btn-small clear-history">Clear History</button>
+            </div>
+
+            <div class="injection-history" id="injection-history">
+                <!-- Injection history will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>🎯 Quick Injection Scenarios</h3>
+            <div class="scenario-grid">
+                <div class="scenario-card">
+                    <h4>🌡️ Sensor Malfunction</h4>
+                    <p>Simulate complete sensor failure with realistic symptoms</p>
+                    <div class="scenario-controls">
+                        <select class="scenario-target">
+                            <option value="temperature">Temperature</option>
+                            <option value="humidity">Humidity</option>
+                            <option value="light">Light</option>
+                            <option value="gas">Gas</option>
+                            <option value="motion">Motion</option>
+                        </select>
+                        <button class="btn btn-warning scenario-inject" data-scenario="sensor-malfunction">
+                            Inject
+                        </button>
+                    </div>
+                </div>
+
+                <div class="scenario-card">
+                    <h4>🌐 Network Issues</h4>
+                    <p>Simulate network timeouts and communication failures</p>
+                    <div class="scenario-controls">
+                        <select class="scenario-duration">
+                            <option value="5">5 seconds</option>
+                            <option value="30">30 seconds</option>
+                            <option value="60">1 minute</option>
+                        </select>
+                        <button class="btn btn-warning scenario-inject" data-scenario="network-issues">
+                            Inject
+                        </button>
+                    </div>
+                </div>
+
+                <div class="scenario-card">
+                    <h4>💾 System Resource</h4>
+                    <p>Simulate memory exhaustion and CPU overload conditions</p>
+                    <div class="scenario-controls">
+                        <select class="scenario-severity">
+                            <option value="Medium">Medium</option>
+                            <option value="High">High</option>
+                            <option value="Critical">Critical</option>
+                        </select>
+                        <button class="btn btn-error scenario-inject" data-scenario="system-resource">
+                            Inject
+                        </button>
+                    </div>
+                </div>
+
+                <div class="scenario-card">
+                    <h4>👤 User Interface</h4>
+                    <p>Simulate UI failures and user interaction problems</p>
+                    <div class="scenario-controls">
+                        <select class="scenario-ui-type">
+                            <option value="render">Render Failure</option>
+                            <option value="input">Invalid Input</option>
+                            <option value="session">Session Expired</option>
+                        </select>
+                        <button class="btn btn-warning scenario-inject" data-scenario="ui-failure">
+                            Inject
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuration Export/Import -->
+    <div class="card">
+        <h3>⚙️ Configuration Management</h3>
+        <div class="config-management">
+            <div class="config-section">
+                <h4>Export Configuration</h4>
+                <p>Save current error injection settings for backup or sharing</p>
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" id="export-config">📤 Export Config</button>
+                    <button class="btn btn-secondary" id="export-presets">📦 Export Presets</button>
+                </div>
+            </div>
+
+            <div class="config-section">
+                <h4>Import Configuration</h4>
+                <p>Load previously saved configuration or preset scenarios</p>
+                <div class="action-buttons">
+                    <input type="file" id="import-config" accept=".json" style="display: none;">
+                    <button class="btn btn-secondary" onclick="document.getElementById('import-config').click()">
+                        📥 Import Config
+                    </button>
+                    <button class="btn btn-secondary" id="reset-config">🔄 Reset to Default</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/error_injection.js') }}"></script>
+{% endblock %}
+
+{% block inline_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize error dashboard specific functionality
+    console.log('Error Dashboard loaded');
+
+    // Tab switching functionality
+    document.querySelectorAll('.config-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            const tabId = this.dataset.tab;
+
+            // Update tab buttons
+            document.querySelectorAll('.config-tab').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+
+            // Update content
+            document.querySelectorAll('.config-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.querySelector(`[data-tab-content="${tabId}"]`).classList.add('active');
+        });
+    });
+
+    // Category tab switching
+    document.querySelectorAll('.category-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            const category = this.dataset.category;
+
+            // Update tab buttons
+            document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+
+            // Update content
+            document.querySelectorAll('.category-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.querySelector(`[data-category-content="${category}"]`).classList.add('active');
+        });
+    });
+
+    // Hour grid interaction
+    document.querySelectorAll('.hour-block').forEach(block => {
+        block.addEventListener('click', function() {
+            this.classList.toggle('active');
+        });
+    });
+
+    // Component probability sliders
+    document.querySelectorAll('.component-probability').forEach(slider => {
+        slider.addEventListener('input', function() {
+            const valueSpan = this.parentElement.querySelector('.component-value');
+            valueSpan.textContent = this.value + '%';
+        });
+    });
+
+    // Test error buttons
+    document.querySelectorAll('.test-error').forEach(button => {
+        button.addEventListener('click', function() {
+            const category = this.dataset.category;
+            const subcategory = this.dataset.subcategory;
+            const type = this.dataset.type;
+
+            // Simulate quick error injection
+            if (window.errorInjectionManager) {
+                window.errorInjectionManager.quickInject({
+                    scenario: 'manual-test',
+                    category: category,
+                    subcategory: subcategory,
+                    type: type,
+                    autoInject: 'true'
+                });
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
